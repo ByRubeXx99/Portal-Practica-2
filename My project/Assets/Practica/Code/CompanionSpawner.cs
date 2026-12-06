@@ -8,6 +8,5 @@ public class CompanionSpawner : MonoBehaviour
     {
         GameObject l_GameObject = GameObject.Instantiate(m_CompanionCube);
         l_GameObject.transform.position = m_SpawnPosition.position;
-    }
-    
+    } 
 }

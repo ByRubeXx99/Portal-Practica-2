@@ -27,8 +27,6 @@ public class FPSController : MonoBehaviour
     float m_VerticalSpeed = 0.0f;
     public float m_JumpSpeed = 0.0f;
     public float m_SprintSpeed = 0.0f;
-    float m_BluePortalScale = 1.0f;
-    float m_OrangePortalScale = 1.0f;
 
     public Image m_DamageImage;
     public float m_AlphaMax = 0.5f;
@@ -68,8 +66,12 @@ public class FPSController : MonoBehaviour
     public GameObject m_BluePortalPreview;
     public GameObject m_OrangePortalPreview;
     public float m_PreviewOffset = 0.02f;
-    bool m_BluePortalPlaced = false;
-    bool m_OrangePortalPlaced = false;
+
+    [Header("PortalResize")]
+    float m_PortalScale = 1.0f;
+    Vector3 m_BluePortalInitialScale;
+    Vector3 m_OrangePortalInitialScale;
+    Vector3 m_PreviewOriginalScale;
 
     [Header("Grab")]
     public Transform m_GrabTransform;
@@ -100,6 +102,11 @@ public class FPSController : MonoBehaviour
         m_Pitch = transform.rotation.eulerAngles.x;
         Cursor.lockState = CursorLockMode.Locked;
 
+        m_BluePortalInitialScale = m_BluePortal.transform.localScale;
+        m_OrangePortalInitialScale = OrangePortal.transform.localScale;
+
+
+        m_PreviewOriginalScale = m_BluePortalPreview.transform.localScale;
         m_CurrentHealth = m_MaxHealth;
         m_IsDead = false;
         if (m_GameOverUI != null)
@@ -112,6 +119,8 @@ public class FPSController : MonoBehaviour
             RestartLevel();
 
         if (m_IsDead) return;
+
+        CheckGrabObject();
 
         if (m_DamageTimer > 0.0f)
         {
@@ -258,11 +267,18 @@ public class FPSController : MonoBehaviour
         }
     }
 
-    void ThrowAttachedObject(float Force)
+    void ThrowAttachedObject(float _Force)
     {
-        m_GrabObject.transform.SetParent(null);
-        m_GrabObject.isKinematic = false;
-        m_GrabObject.linearVelocity = m_PitchController.transform.forward * Force;
+        if (m_GrabObject != null)
+        {
+            m_GrabObject.transform.SetParent(null);
+            m_GrabObject.isKinematic = false;
+
+            m_GrabObject.linearVelocity = m_PitchController.forward * _Force;
+        }
+
+        m_GrabObject = null;
+        m_AttachingObject = false;
         m_ObjectAttached = false;
     }
 
@@ -273,24 +289,35 @@ public class FPSController : MonoBehaviour
 
     bool Shoot(Portal _Portal)
     {
-        Ray l_Ray = m_Camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0.0f));
+        Ray l_Ray = m_Camera.ViewportPointToRay(
+            new Vector3(0.5f, 0.5f, 0.0f));
 
-        if (Physics.Raycast(l_Ray,out RaycastHit l_RaycastHit,m_ShootDistance,m_ShootLayerMask.value,QueryTriggerInteraction.Ignore))
+        if (Physics.Raycast(l_Ray, out RaycastHit l_RaycastHit,
+            m_ShootDistance, m_ShootLayerMask.value,
+            QueryTriggerInteraction.Ignore))
         {
             if (!l_RaycastHit.collider.CompareTag("PortalEnabled"))
                 return false;
 
-            if (_Portal == m_BluePortal)
-                _Portal.transform.localScale = Vector3.one * m_BluePortalScale;
-            else if (_Portal == OrangePortal)
-                _Portal.transform.localScale = Vector3.one * m_OrangePortalScale;
+            Vector3 l_OriginalScale = _Portal == m_BluePortal
+                ? m_BluePortalInitialScale
+                : m_OrangePortalInitialScale;
 
-            if (_Portal.IsValidPosition(l_RaycastHit.point,l_RaycastHit.normal))
+            Vector3 l_PreviousScale = _Portal.transform.localScale;
+
+            _Portal.transform.localScale =
+                l_OriginalScale * m_PortalScale;
+
+            if (_Portal.IsValidPosition(l_RaycastHit.point,
+                l_RaycastHit.normal))
             {
                 _Portal.gameObject.SetActive(true);
                 return true;
             }
+
+            _Portal.transform.localScale = l_PreviousScale;
         }
+
         return false;
     }
 
@@ -329,89 +356,17 @@ public class FPSController : MonoBehaviour
 
     void ChangePortalScale()
     {
-        float l_Scroll = Input.GetAxis("Mouse ScrollWheel");
-
-        if (l_Scroll == 0.0f)
+        if(!CanShoot())
             return;
-
-        if (m_BluePortalPlaced)
-        {
-            m_BluePortalScale = Mathf.Clamp(
-                m_BluePortalScale + l_Scroll * m_PortalScaleSpeed,
-                m_MinPortalScale,
-                m_MaxPortalScale
-            );
-
-            m_BluePortalPreview.transform.localScale =
-                Vector3.one * m_BluePortalScale;
-        }
-        else if (m_OrangePortalPlaced)
-        {
-            m_OrangePortalScale = Mathf.Clamp(
-                m_OrangePortalScale + l_Scroll * m_PortalScaleSpeed,
-                m_MinPortalScale,
-                m_MaxPortalScale
-            );
-
-            m_OrangePortalPreview.transform.localScale =
-                Vector3.one * m_OrangePortalScale;
-        }
+        
+        float l_Scroll = Input.GetAxis("Mouse ScrollWheel");
+        m_PortalScale = Mathf.Clamp(m_PortalScale + l_Scroll * m_PortalScaleSpeed, 0.5f, 2.0f);
     }
 
     void UpdatePortalPreview()
     {
-        /*
-        Portal l_Portal;
-        GameObject l_Preview;
-
-        l_Portal = m_BluePortal;
-        l_Preview = m_BluePortalPreview;
-        m_OrangePortalPreview.SetActive(false);
-        m_BluePortalPreview.SetActive(true);
-
-
-        if (l_Portal == null || l_Preview == null || m_Camera == null)
-        {
-            Debug.LogWarning("Falta assignar un portal o Preview!");
-            return;
-        }
-
-        if (!CanShoot())
-        {
-            l_Preview.SetActive(false);
-            return;
-        }
-
-        Ray l_Ray = m_Camera.ViewportPointToRay(
-            new Vector3(0.5f, 0.5f, 0.0f)
-        );
-
-        if (Physics.Raycast(
-            l_Ray,
-            out RaycastHit l_Hit,
-            m_ShootDistance,
-            m_ShootLayerMask.value,
-            QueryTriggerInteraction.Ignore))
-        {
-            if (l_Hit.collider.CompareTag("PortalEnabled"))
-            {
-                l_Preview.transform.position = l_Hit.point + l_Hit.normal * m_PreviewOffset;
-
-                l_Preview.transform.rotation = Quaternion.LookRotation(l_Hit.normal);
-
-                l_Preview.transform.localScale = Vector3.one * (FirstPortal ? m_OrangePortalScale : m_BluePortalScale);
-
-                l_Preview.SetActive(true);
-            }
-            else
-                l_Preview.SetActive(false);
-
-        }
-        else
-            l_Preview.SetActive(false);
-        */
-
         GameObject l_Preview = m_BluePortalPreview;
+
         if(m_OrangePortalPreview != null)
             m_OrangePortalPreview.SetActive(false);
         
@@ -437,7 +392,7 @@ public class FPSController : MonoBehaviour
                     Quaternion.LookRotation(l_Hit.normal);
 
                 l_Preview.transform.localScale =
-                    Vector3.one * m_BluePortalScale;
+                    m_PreviewOriginalScale * m_PortalScale;
 
                 l_Preview.SetActive(true);
             }
@@ -464,7 +419,7 @@ public class FPSController : MonoBehaviour
         }
     }
 
-    void Kill()
+    public void Kill()
     {
         if (m_IsDead)
             return;
@@ -486,7 +441,6 @@ public class FPSController : MonoBehaviour
     {
         if (hit.collider.CompareTag("DeadZone"))
             Kill();
-
     }
 
     void SetDamageImageAlpha(float _Alpha)
@@ -496,6 +450,16 @@ public class FPSController : MonoBehaviour
             Color l_Color = m_DamageImage.color;
             l_Color.a = _Alpha;
             m_DamageImage.color = l_Color;
+        }
+    }
+
+    void CheckGrabObject()
+    {
+        if (m_GrabObject == null)
+        {
+            m_AttachingObject = false;
+            m_ObjectAttached = false;
+            m_GrabObject = null;
         }
     }
 }

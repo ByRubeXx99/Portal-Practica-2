@@ -9,8 +9,7 @@ public class PortalButton : MonoBehaviour
     private void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag(m_InteractionTag))
-        {
             m_Event.Invoke();
-        }
+        
     }
 }
