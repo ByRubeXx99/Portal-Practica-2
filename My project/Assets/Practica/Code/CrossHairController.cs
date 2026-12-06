@@ -16,19 +16,19 @@ public class CrosshairController : MonoBehaviour
     {
         if (hasBluePortal && hasOrangePortal)
         {
-            crosshairImage.sprite = bothCrosshair;
+            crosshairImage.sprite = emptyCrosshair;
         }
         else if (hasBluePortal)
         {
-            crosshairImage.sprite = blueCrosshair;
+            crosshairImage.sprite = orangeCrosshair;
         }
         else if (hasOrangePortal)
         {
-            crosshairImage.sprite = orangeCrosshair;
+            crosshairImage.sprite = blueCrosshair;
         }
         else
         {
-            crosshairImage.sprite = emptyCrosshair;
+            crosshairImage.sprite = bothCrosshair;
         }
     }
 }

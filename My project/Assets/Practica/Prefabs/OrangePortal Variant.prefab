@@ -72,6 +72,30 @@ PrefabInstance:
       propertyPath: m_MirrorPortal
       value: 
       objectReference: {fileID: 5517830450507613870, guid: 737461cb94515584ebb292b814cd6ca3, type: 3}
+    - target: {fileID: 5918115365051961361, guid: 737461cb94515584ebb292b814cd6ca3, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.b
+      value: 0.26666668
+      objectReference: {fileID: 0}
+    - target: {fileID: 5918115365051961361, guid: 737461cb94515584ebb292b814cd6ca3, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.g
+      value: 0.3529412
+      objectReference: {fileID: 0}
+    - target: {fileID: 5918115365051961361, guid: 737461cb94515584ebb292b814cd6ca3, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.r
+      value: 0.45882356
+      objectReference: {fileID: 0}
+    - target: {fileID: 5975714171214602401, guid: 737461cb94515584ebb292b814cd6ca3, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.b
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5975714171214602401, guid: 737461cb94515584ebb292b814cd6ca3, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.g
+      value: 0.6018832
+      objectReference: {fileID: 0}
+    - target: {fileID: 5975714171214602401, guid: 737461cb94515584ebb292b814cd6ca3, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.r
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 8220078126464485706, guid: 737461cb94515584ebb292b814cd6ca3, type: 3}
       propertyPath: m_Name
       value: OrangePortal Variant

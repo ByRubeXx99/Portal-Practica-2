@@ -12,6 +12,7 @@ public class FPSController : MonoBehaviour
     bool m_ObjectAttached = false;
     float m_GrabTime;
     Rigidbody m_GrabObject;
+    bool m_IgnoreOrangeShoot = false;
 
     float m_Yaw;
     float m_Pitch = 0.0f;
@@ -61,6 +62,8 @@ public class FPSController : MonoBehaviour
     public float m_PortalScaleSpeed = 0.5f;
     public float m_MinPortalScale = 0.5f;
     public float m_MaxPortalScale = 2.0f;
+    public CrosshairController m_CrosshairController;
+
 
     [Header("PortalPreview")]
     public GameObject m_BluePortalPreview;
@@ -85,6 +88,7 @@ public class FPSController : MonoBehaviour
     float m_CurrentHealth;
     bool m_IsDead = false;
     public GameObject m_GameOverUI;
+
 
     private void Awake()
     {
@@ -111,6 +115,8 @@ public class FPSController : MonoBehaviour
         m_IsDead = false;
         if (m_GameOverUI != null)
             m_GameOverUI.SetActive(false);
+        if (m_CrosshairController != null)
+            m_CrosshairController.UpdateCrosshair(m_BluePortal.gameObject.activeSelf, OrangePortal.gameObject.activeSelf);
     }
 
     private void Update()
@@ -137,8 +143,6 @@ public class FPSController : MonoBehaviour
                 SetDamageImageAlpha(l_Alpha);
             }
         }
-
-
 
         if (Input.GetKeyDown(m_DebugLockAngleKeyCode))
             m_AngleLocked = !m_AngleLocked;
@@ -199,11 +203,16 @@ public class FPSController : MonoBehaviour
         if (CanGrabObject()) GrabObject();
         if (CanShoot())
         {
-            if (Input.GetKeyDown(m_ShootKeyCode))
+            if (Input.GetKeyUp(m_ShootKeyCode))
                 Shoot(m_BluePortal);
-        
-            if (Input.GetKeyDown(m_ShootOrangePortalKeyCode))
-                Shoot(OrangePortal);    
+
+            if (Input.GetKeyUp(m_ShootOrangePortalKeyCode))
+            {
+                if (m_IgnoreOrangeShoot)
+                    m_IgnoreOrangeShoot = false;
+                else
+                    Shoot(OrangePortal);
+            }
         }
         UpdateAttachingObject();
         UpdateAttachedObject();
@@ -261,7 +270,11 @@ public class FPSController : MonoBehaviour
         if (m_ObjectAttached)
         {
             if (Input.GetKeyDown(m_ShootOrangePortalKeyCode))
+            {
                 ThrowAttachedObject(m_ShootAttachedObjectForce);
+                if (!Input.GetKeyUp(m_ShootOrangePortalKeyCode))
+                    m_IgnoreOrangeShoot = true;
+            }
             else if (Input.GetKeyUp(m_GrabObjectKeyCode))
                 ThrowAttachedObject(0.0f);
         }
@@ -312,6 +325,7 @@ public class FPSController : MonoBehaviour
                 l_RaycastHit.normal))
             {
                 _Portal.gameObject.SetActive(true);
+                m_CrosshairController.UpdateCrosshair(m_BluePortal.gameObject.activeSelf, OrangePortal.gameObject.activeSelf);
                 return true;
             }
 
@@ -335,6 +349,8 @@ public class FPSController : MonoBehaviour
     }
     private bool CanTeleport(Portal Portal)
     {
+        if (Portal == null || Portal.m_MirrorPortal == null || !Portal.m_MirrorPortal.gameObject.activeInHierarchy)
+            return false;
         float l_MaxDotAngle = Mathf.Cos(m_MaxValidAngle * Mathf.Deg2Rad);
         float l_DotAngle = Vector3.Dot(-m_Direction, Portal.transform.forward);
         return l_DotAngle >= l_MaxDotAngle;
@@ -365,44 +381,38 @@ public class FPSController : MonoBehaviour
 
     void UpdatePortalPreview()
     {
-        GameObject l_Preview = m_BluePortalPreview;
-
-        if(m_OrangePortalPreview != null)
+        if (m_BluePortalPreview != null)
+            m_BluePortalPreview.SetActive(false);
+        if (m_OrangePortalPreview != null)
             m_OrangePortalPreview.SetActive(false);
-        
-        if(l_Preview == null || m_Camera == null)
+
+        if (m_Camera == null || !CanShoot())
             return;
-        
-        if(!CanShoot())
-        {
-            l_Preview.SetActive(false);
+
+        GameObject l_Preview = null;
+
+        if (Input.GetKey(m_ShootKeyCode))
+            l_Preview = m_BluePortalPreview;
+        else if (Input.GetKey(m_ShootOrangePortalKeyCode) && !m_IgnoreOrangeShoot)
+            l_Preview = m_OrangePortalPreview;
+
+        if (l_Preview == null)
             return;
-        }
 
         Ray l_Ray = m_Camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0.0f));
 
-        if(Physics.Raycast(l_Ray, out RaycastHit l_Hit, m_ShootDistance, m_ShootLayerMask.value, QueryTriggerInteraction.Ignore))
+        if (Physics.Raycast(l_Ray, out RaycastHit l_Hit, m_ShootDistance, m_ShootLayerMask.value, QueryTriggerInteraction.Ignore))
         {
-            if(l_Hit.collider.CompareTag("PortalEnabled"))
+            if (l_Hit.collider.CompareTag("PortalEnabled"))
             {
-                l_Preview.transform.position =
-                l_Hit.point + l_Hit.normal * m_PreviewOffset;
-
-                l_Preview.transform.rotation =
-                    Quaternion.LookRotation(l_Hit.normal);
-
-                l_Preview.transform.localScale =
-                    m_PreviewOriginalScale * m_PortalScale;
+                l_Preview.transform.position = l_Hit.point + l_Hit.normal * m_PreviewOffset;
+                l_Preview.transform.rotation = Quaternion.LookRotation(l_Hit.normal);
+                l_Preview.transform.localScale = m_PreviewOriginalScale * m_PortalScale;
 
                 l_Preview.SetActive(true);
             }
-            else
-                l_Preview.SetActive(false);
         }
-        else
-            l_Preview.SetActive(false);
     }
-
     public void TakeDamage(float damage)
     {
         if (m_IsDead)

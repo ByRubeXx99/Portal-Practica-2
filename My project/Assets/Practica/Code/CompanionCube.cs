@@ -12,15 +12,30 @@ public class CompanionCube : MonoBehaviour
     }
     private void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("Portal"))
+        if (other.CompareTag("DeadZone"))
+        {
+            Destroy(gameObject);
+        }
+        else if (other.CompareTag("Portal"))
         {
             Portal l_Portal = other.GetComponent<Portal>();
             if(CanTeleport(l_Portal))
                 Teleport(l_Portal);
         }
     }
+    private void OnCollisionEnter(Collision other)
+    {
+        if (other.gameObject.CompareTag("DeadZone"))
+        {
+            Destroy(gameObject);
+        }
+    }
     private bool CanTeleport(Portal _Portal)
     {
+        if (_Portal == null || _Portal.m_MirrorPortal == null || !_Portal.m_MirrorPortal.gameObject.activeInHierarchy)
+            return false;
+        if (m_Rigidbody.isKinematic)
+            return false;
         float l_MaxDotAngle = Mathf.Cos(m_MaxValidAngle * Mathf.Deg2Rad);
         Vector3 l_Direction = m_Rigidbody.linearVelocity.normalized;
         float l_DotAngle = Vector3.Dot(-l_Direction, _Portal.transform.forward);
