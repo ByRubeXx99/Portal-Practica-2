@@ -1,10 +1,7 @@
-using System.Collections;
 using System.Collections.Generic;
-using Unity.VisualScripting;
 using UnityEngine;
-using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 
 [RequireComponent(typeof(CharacterController))]
 public class FPSController : MonoBehaviour
@@ -60,7 +57,7 @@ public class FPSController : MonoBehaviour
     [Header("Portals")]
     public Portal m_BluePortal;
     public Portal OrangePortal;
-    public bool FirstPortal = false;
+    // public bool FirstPortal = false;
     public float m_MaxValidAngle = 40.0f;
     public float m_TeleportPortalOffset = 1.0f;
     public float m_PortalScaleSpeed = 0.5f;
@@ -193,29 +190,11 @@ public class FPSController : MonoBehaviour
         if (CanGrabObject()) GrabObject();
         if (CanShoot())
         {
-            if (!FirstPortal)
-            {
-                if (Input.GetKeyDown(m_ShootKeyCode))
-                {
-                    if (Shoot(m_BluePortal))
-                    {
-                        m_BluePortalPlaced = true;
-                        FirstPortal = true;
-                    }
-
-                }
-            }
-            else
-            {
-                if (Input.GetKeyDown(m_ShootOrangePortalKeyCode))
-                {
-                    if (Shoot(OrangePortal))
-                    {
-                        m_OrangePortalPlaced = true;
-                        FirstPortal = false;
-                    }
-                }
-            }
+            if (Input.GetKeyDown(m_ShootKeyCode))
+                Shoot(m_BluePortal);
+        
+            if (Input.GetKeyDown(m_ShootOrangePortalKeyCode))
+                Shoot(OrangePortal);    
         }
         UpdateAttachingObject();
         UpdateAttachedObject();
@@ -355,7 +334,7 @@ public class FPSController : MonoBehaviour
         if (l_Scroll == 0.0f)
             return;
 
-        if (!FirstPortal && !m_BluePortalPlaced)
+        if (m_BluePortalPlaced)
         {
             m_BluePortalScale = Mathf.Clamp(
                 m_BluePortalScale + l_Scroll * m_PortalScaleSpeed,
@@ -366,7 +345,7 @@ public class FPSController : MonoBehaviour
             m_BluePortalPreview.transform.localScale =
                 Vector3.one * m_BluePortalScale;
         }
-        else if (FirstPortal && !m_OrangePortalPlaced)
+        else if (m_OrangePortalPlaced)
         {
             m_OrangePortalScale = Mathf.Clamp(
                 m_OrangePortalScale + l_Scroll * m_PortalScaleSpeed,
@@ -381,23 +360,15 @@ public class FPSController : MonoBehaviour
 
     void UpdatePortalPreview()
     {
+        /*
         Portal l_Portal;
         GameObject l_Preview;
 
-        if (FirstPortal)
-        {
-            l_Portal = OrangePortal;
-            l_Preview = m_OrangePortalPreview;
-            m_BluePortalPreview.SetActive(false);
-            m_OrangePortalPreview.SetActive(true);
-        }
-        else
-        {
-            l_Portal = m_BluePortal;
-            l_Preview = m_BluePortalPreview;
-            m_OrangePortalPreview.SetActive(false);
-            m_BluePortalPreview.SetActive(true);
-        }
+        l_Portal = m_BluePortal;
+        l_Preview = m_BluePortalPreview;
+        m_OrangePortalPreview.SetActive(false);
+        m_BluePortalPreview.SetActive(true);
+
 
         if (l_Portal == null || l_Preview == null || m_Camera == null)
         {
@@ -435,6 +406,43 @@ public class FPSController : MonoBehaviour
             else
                 l_Preview.SetActive(false);
 
+        }
+        else
+            l_Preview.SetActive(false);
+        */
+
+        GameObject l_Preview = m_BluePortalPreview;
+        if(m_OrangePortalPreview != null)
+            m_OrangePortalPreview.SetActive(false);
+        
+        if(l_Preview == null || m_Camera == null)
+            return;
+        
+        if(!CanShoot())
+        {
+            l_Preview.SetActive(false);
+            return;
+        }
+
+        Ray l_Ray = m_Camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0.0f));
+
+        if(Physics.Raycast(l_Ray, out RaycastHit l_Hit, m_ShootDistance, m_ShootLayerMask.value, QueryTriggerInteraction.Ignore))
+        {
+            if(l_Hit.collider.CompareTag("PortalEnabled"))
+            {
+                l_Preview.transform.position =
+                l_Hit.point + l_Hit.normal * m_PreviewOffset;
+
+                l_Preview.transform.rotation =
+                    Quaternion.LookRotation(l_Hit.normal);
+
+                l_Preview.transform.localScale =
+                    Vector3.one * m_BluePortalScale;
+
+                l_Preview.SetActive(true);
+            }
+            else
+                l_Preview.SetActive(false);
         }
         else
             l_Preview.SetActive(false);
