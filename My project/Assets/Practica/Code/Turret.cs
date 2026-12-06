@@ -134,6 +134,9 @@ public class Turret : MonoBehaviour
 
     public void Kill()
     {
+        if(m_Rigidbody.isKinematic)
+            return;
+
         DisableTurret();
         Destroy(gameObject);
     }
